@@ -1,0 +1,14 @@
+# lets people reach the app from outside the cluster
+apiVersion: v1
+kind: Service
+metadata:
+  # name of the service
+  name: bike-predictor
+spec:
+  type: NodePort
+  selector:
+    app: bike-predictor
+  ports:
+    - port: 80
+      targetPort: 5000
+      nodePort: 30008

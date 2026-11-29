@@ -1,0 +1,23 @@
+#  runs bike app in the cluster
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  
+  name: bike-predictor
+spec:
+  
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bike-predictor
+  template:
+    metadata:
+      labels:
+        app: bike-predictor
+    spec:
+      containers:
+        - name: bike-predictor
+          
+          image: briangallagher01/bike_predictor:latest
+          ports:
+            - containerPort: 5000
