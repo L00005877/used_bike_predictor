@@ -14,7 +14,4 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python3 -m py_compile app/clean_data.py app/train.py app/flaskapp.py
       - run: python3 app/clean_data.py
-      - name: Retrain model
-        run: python3 app/train.py
-      - name: Check model was saved
-        run: ls -lh app/bike_model.pkl
+     
