@@ -37,19 +37,17 @@ rmse = mean_squared_error(y_test, pred) ** 0.5
 print(f"R2: {r2:.3f}")
 print(f"RMSE: {rmse:.2f}")
 
-# Try MLflow - if it's not running, don't crash, still save the model
-try:
-    # point MLflow to the server
-    mlflow.set_tracking_uri("http://localhost:5555")
-    # group all bike runs together 
-    mlflow.set_experiment("bike_price_predictor")
-    with mlflow.start_run():
-        mlflow.log_param("model", "LinearRegression")
-        mlflow.log_metric("r2", r2)
-        mlflow.log_metric("rmse", rmse)
-    print("Logged to MLflow")
-except Exception as e:
-    print(f"MLflow not available: {e} - continuing without MLflow")
+# point MLflow to the server
+mlflow.set_tracking_uri("http://localhost:5555")
+
+# group all bike runs together 
+mlflow.set_experiment("bike_price_predictor")
+
+# start one run and save the settings and scores to MLflow
+with mlflow.start_run():
+    mlflow.log_param("model", "LinearRegression")
+    mlflow.log_metric("r2", r2)
+    mlflow.log_metric("rmse", rmse)
     
 # save the trained model to a ocikle file
 dump(model, "app/bike_model.pkl")
