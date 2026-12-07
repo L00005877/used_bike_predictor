@@ -19,8 +19,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install training dependencies
-        run: pip install -r requirements-training.txt
+      - name: Install dependencies
+        run: pip install -r requirements.txt
 
       - name: Preprocess data
         run: python app/clean_data.py
@@ -31,9 +31,25 @@ jobs:
       - name: Check Python syntax
         run: python -m py_compile app/clean_data.py app/flaskapp.py app/train.py
 
+      - name: Start MLflow tracking server
+        run: |
+          nohup mlflow server \
+            --host 127.0.0.1 \
+            --port 5555 \
+            --backend-store-uri sqlite:///mlflow.db \
+            --default-artifact-root ./mlruns \
+            > mlflow.log 2>&1 &
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:5555/health >/dev/null; then
+              echo "MLflow server is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat mlflow.log
+          exit 1
+
       - name: Train and evaluate model
-        env:
-          MLFLOW_TRACKING_URI: ""
         run: python app/train.py
 
       - name: Upload trained model

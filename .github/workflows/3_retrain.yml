@@ -18,8 +18,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install training dependencies
-        run: pip install -r requirements-training.txt
+      - name: Install dependencies
+        run: pip install -r requirements.txt
 
       - name: Preprocess data
         run: python app/clean_data.py
@@ -27,38 +27,59 @@ jobs:
       - name: Validate data
         run: python -m unittest discover -s tests -v
 
+      - name: Start MLflow tracking server
+        run: |
+          nohup mlflow server \
+            --host 127.0.0.1 \
+            --port 5555 \
+            --backend-store-uri sqlite:///mlflow.db \
+            --default-artifact-root ./mlruns \
+            > mlflow.log 2>&1 &
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:5555/health >/dev/null; then
+              echo "MLflow server is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat mlflow.log
+          exit 1
+
       - name: Train candidate model
-        env:
-          MLFLOW_TRACKING_URI: ""
-        run: python app/train.py
+        run: python app/train.py | tee training_output.txt
 
       - name: Evaluate candidate model
         run: |
           python - <<'PY'
-          import json
+          import re
           import sys
 
-          with open("app/metrics.json") as f:
-              metrics = json.load(f)
+          with open("training_output.txt") as f:
+              output = f.read()
 
-          r2 = metrics["r2"]
-          rmse = metrics["rmse"]
+          r2_match = re.search(r"R2:\s*([0-9.]+)", output)
+          rmse_match = re.search(r"RMSE:\s*([0-9.]+)", output)
+
+          if not r2_match or not rmse_match:
+              print("Could not read model metrics.")
+              sys.exit(1)
+
+          r2 = float(r2_match.group(1))
+          rmse = float(rmse_match.group(1))
 
           print(f"Candidate R2: {r2:.4f}")
           print(f"Candidate RMSE: €{rmse:.2f}")
 
           if r2 < 0.90 or rmse > 50:
-              print("Candidate rejected: performance thresholds not met.")
+              print("Candidate rejected.")
               sys.exit(1)
 
-          print("Candidate accepted: performance thresholds met.")
+          print("Candidate accepted.")
           PY
 
       - name: Upload accepted model
         uses: actions/upload-artifact@v4
         with:
           name: accepted-bike-model
-          path: |
-            app/bike_model.pkl
-            app/metrics.json
+          path: app/bike_model.pkl
           retention-days: 30
