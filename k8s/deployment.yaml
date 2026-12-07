@@ -18,6 +18,6 @@ spec:
       containers:
         - name: bike-predictor
           
-          image: briangallagher01/bike_predictor:93c3bd5ddf380b469fbf0ebc49678fb5f78bc963
+          image: briangallagher01/bike_predictor:636d9f801977111595784d6254c44bbad07c5ced
           ports:
             - containerPort: 5000
