@@ -13,6 +13,7 @@ from sklearn.metrics import r2_score, mean_squared_error
 # MLflow will track my results
 import mlflow
 import os
+import json
 
 df = pd.read_csv("data/bikes_cleaned.csv")
 X = df[["age_years", "kms_ridden", "condition_score"]]
@@ -36,6 +37,9 @@ rmse = mean_squared_error(y_test, pred) ** 0.5
 
 print(f"R2: {r2:.3f}")
 print(f"RMSE: {rmse:.2f}")
+
+with open("app/metrics.json", "w") as f:
+    json.dump({"r2": r2, "rmse": rmse}, f, indent=2)
 
 
 tracking_uri = os.environ.get(
